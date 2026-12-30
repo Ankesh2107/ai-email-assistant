@@ -1,149 +1,36 @@
-/**
- * AI Email Assistant Web Server
- * 
- * Express server that provides API endpoints for the AI Email Assistant
- * web application and serves static files.
- */
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { InputError, processEmail } from './src/core.js';
 
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
-const { processEmail } = require('./aiProcessor');
+const root = path => fileURLToPath(new URL(path, import.meta.url));
 
-// Initialize Express app
-const app = express();
-const PORT = process.env.PORT || 3000;
+export function createApp(options = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '32kb' }));
+  // Only the files the page needs. Serving the whole folder would expose .env.
+  app.get('/', (_req, res) => res.sendFile(root('index.html')));
+  for (const file of ['app.js', 'style.css', 'src/core.js']) app.get(`/${file}`, (_req, res) => res.sendFile(root(file)));
 
-// Middleware
-app.use(cors()); // Enable CORS for all routes
-app.use(express.json()); // Parse JSON request bodies
-app.use(express.static(path.join(__dirname))); // Serve static files
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.post('/process', async (req, res, next) => {
+    try { res.json(await processEmail(req.body?.message ?? req.body?.text, options)); } catch (error) { next(error); }
+  });
+  app.use((_req, res) => res.status(404).json({ error: 'Not found.' }));
+  app.use((error, _req, res, _next) => {
+    if (error instanceof InputError) return res.status(400).json({ error: error.message });
+    if (error.status >= 400 && error.status < 500) return res.status(error.status).json({ error: 'The request could not be read.' });
+    console.error(error);
+    res.status(500).json({ error: 'Something went wrong on our side.' });
+  });
+  return app;
+}
 
-/**
- * API endpoint to process email text
- * POST /process
- * 
- * Request body:
- * {
- *   "text": "email content"
- * }
- * 
- * Response:
- * {
- *   "category": "SUPPORT|SALES|GENERAL",
- *   "reply": "generated reply text"
- * }
- */
-app.post('/process', async (req, res) => {
-    try {
-        // Validate request body
-        const { text } = req.body;
-        
-        if (!text || typeof text !== 'string') {
-            return res.status(400).json({
-                error: 'Invalid request. Please provide email text in the "text" field.'
-            });
-        }
-        
-        // Validate minimum text length
-        if (text.trim().length < 10) {
-            return res.status(400).json({
-                error: 'Email text is too short. Please provide at least 10 characters.'
-            });
-        }
-        
-        // Process the email using the AI processor
-        const result = await processEmail(text.trim());
-        
-        // Return successful response
-        res.json({
-            category: result.category,
-            reply: result.reply
-        });
-        
-    } catch (error) {
-        console.error('Error processing email:', error.message);
-        
-        // Handle different types of errors
-        let statusCode = 500;
-        let errorMessage = 'An error occurred while processing your email.';
-        
-        if (error.message.includes('GROQ_API_KEY')) {
-            statusCode = 500;
-            errorMessage = 'Server configuration error. Please contact support.';
-        } else if (error.message.includes('Network error')) {
-            statusCode = 503;
-            errorMessage = 'Unable to connect to AI service. Please try again later.';
-        } else if (error.message.includes('Groq API Error')) {
-            statusCode = 502;
-            errorMessage = 'AI service error. Please try again later.';
-        }
-        
-        res.status(statusCode).json({
-            error: errorMessage,
-            details: process.env.NODE_ENV === 'development' ? error.message : undefined
-        });
-    }
-});
-
-/**
- * Health check endpoint
- * GET /health
- */
-app.get('/health', (req, res) => {
-    res.json({
-        status: 'OK',
-        timestamp: new Date().toISOString(),
-        service: 'AI Email Assistant API'
-    });
-});
-
-/**
- * Serve the main HTML file for the web interface
- * GET /
- */
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'index.html'));
-});
-
-/**
- * Error handling middleware
- */
-app.use((err, req, res, next) => {
-    console.error('Unhandled error:', err);
-    res.status(500).json({
-        error: 'Internal server error'
-    });
-});
-
-/**
- * 404 handler
- */
-app.use((req, res) => {
-    res.status(404).json({
-        error: 'Endpoint not found'
-    });
-});
-
-/**
- * Start the server
- */
-app.listen(PORT, () => {
-    console.log(`🚀 AI Email Assistant Server running on http://localhost:${PORT}`);
-    console.log(`📧 Web interface available at http://localhost:${PORT}`);
-    console.log(`🔗 API endpoint: http://localhost:${PORT}/process`);
-    console.log(`💚 Health check: http://localhost:${PORT}/health`);
-});
-
-// Handle graceful shutdown
-process.on('SIGINT', () => {
-    console.log('\n🛑 Shutting down server gracefully...');
-    process.exit(0);
-});
-
-process.on('SIGTERM', () => {
-    console.log('\n🛑 Server terminated');
-    process.exit(0);
-});
-
-module.exports = app;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = process.env.PORT || 3000;
+  createApp({
+    apiKey: process.env.GROQ_API_KEY,
+    model: process.env.GROQ_MODEL || undefined,
+    onError: error => console.error('AI unavailable, template used:', error.message),
+  }).listen(port, () => console.log(`Email assistant: http://localhost:${port}${process.env.GROQ_API_KEY ? '' : '  (no GROQ_API_KEY, using templates)'}`));
+}

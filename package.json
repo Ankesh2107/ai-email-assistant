@@ -1,30 +1,18 @@
 {
   "name": "ai-email-assistant",
-  "version": "2.0.0",
-  "description": "Web application and CLI that classifies emails and generates professional replies using Groq API",
-  "main": "server.js",
+  "version": "3.0.0",
+  "description": "Sorts an email into support, sales or general and drafts the reply. Web app, API, CLI and Cloudflare Worker on one shared core.",
+  "type": "module",
+  "main": "src/core.js",
+  "bin": { "email-assistant": "cli.js" },
   "scripts": {
-    "start": "node server.js",
-    "cli": "node index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file-if-exists=.env server.js",
+    "cli": "node --env-file-if-exists=.env cli.js",
+    "test": "node --test"
   },
-  "keywords": [
-    "email",
-    "ai",
-    "web",
-    "cli",
-    "groq",
-    "classification",
-    "assistant",
-    "saas"
-  ],
-  "author": "",
+  "engines": { "node": ">=22.9" },
+  "keywords": ["email", "groq", "llm", "structured-output", "cloudflare-workers", "cli"],
+  "author": "Ankesh Rai",
   "license": "MIT",
-  "dependencies": {
-    "axios": "^1.6.0",
-    "dotenv": "^16.3.1",
-    "readline-sync": "^1.4.10",
-    "express": "^4.18.2",
-    "cors": "^2.8.5"
-  }
+  "dependencies": { "express": "^4.21.2" }
 }

@@ -1,98 +1,34 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Email Assistant</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email Assistant: sort an email and draft the reply</title>
+<meta name="description" content="Paste an email. It gets sorted into support, sales or general, and a reply is drafted.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231d3a8a'/><path d='M5 9h22v14H5z' fill='%23fff'/><path d='M5 9l11 8 11-8' fill='none' stroke='%23d43a2f' stroke-width='2.4'/></svg>">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content">
-                <div class="logo">
-                    <span class="logo-icon">📧</span>
-                    <h1>AI Email Assistant</h1>
-                </div>
-                <p class="subtitle">Classify emails and generate professional replies instantly</p>
-            </div>
-        </header>
-
-        <!-- Main Content -->
-        <main class="main-content">
-            <div class="card">
-                <!-- Input Section -->
-                <section class="input-section">
-                    <h2>Email Content</h2>
-                    <div class="textarea-container">
-                        <textarea 
-                            id="emailInput" 
-                            placeholder="Paste your email content here..."
-                            rows="8"
-                            maxlength="5000"
-                        ></textarea>
-                        <div class="char-counter">
-                            <span id="charCount">0</span> / 5000 characters
-                        </div>
-                    </div>
-                    
-                    <button id="processBtn" class="process-btn">
-                        <span class="btn-text">Generate Reply</span>
-                        <span class="btn-loading" style="display: none;">
-                            <span class="spinner"></span>
-                            Processing...
-                        </span>
-                    </button>
-                </section>
-
-                <!-- Error Section -->
-                <section id="errorSection" class="error-section" style="display: none;">
-                    <div class="error-content">
-                        <span class="error-icon">⚠️</span>
-                        <div>
-                            <h3>Error</h3>
-                            <p id="errorMessage">Something went wrong. Please try again.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Results Section -->
-                <section id="resultsSection" class="results-section" style="display: none;">
-                    <h2>Results</h2>
-                    
-                    <!-- Category Display -->
-                    <div class="result-item">
-                        <h3>Category</h3>
-                        <div id="categoryBadge" class="category-badge">
-                            <span class="category-icon"></span>
-                            <span class="category-text"></span>
-                        </div>
-                    </div>
-
-                    <!-- Reply Display -->
-                    <div class="result-item">
-                        <h3>Suggested Reply</h3>
-                        <div class="reply-box">
-                            <p id="replyText" class="reply-text"></p>
-                            <button id="copyBtn" class="copy-btn">
-                                <span class="copy-icon">📋</span>
-                                Copy Reply
-                            </button>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <p>Powered by AI • Built with Groq & Llama 3</p>
-        </footer>
-    </div>
-
-    <!-- Scripts -->
-    <script src="script.js"></script>
+<header>
+  <h1>Paste an email. Get the reply.</h1>
+  <p>It works out whether the sender needs help, wants to buy or is just asking, then drafts an answer you can edit.</p>
+</header>
+<main>
+  <form id="form" class="sheet">
+    <div class="bar"><label for="email">Email you received</label><output id="count" for="email">0 / 5000</output></div>
+    <textarea id="email" maxlength="5000" required aria-describedby="error"></textarea>
+    <p id="error" role="alert"></p>
+    <div class="samples"><span>Try one:</span><button type="button" data-sample="support">Broken login</button><button type="button" data-sample="sales">Price request</button><button type="button" data-sample="general">Guest talk</button></div>
+    <button class="send" type="submit">Draft the reply</button>
+  </form>
+  <section class="sheet reply" aria-live="polite" aria-busy="false">
+    <div class="bar"><h2>Your reply</h2><strong id="category" hidden></strong></div>
+    <div id="reply" contenteditable="false" role="textbox" aria-multiline="true" aria-label="Drafted reply"><p class="empty">The draft appears here.</p></div>
+    <p id="source"></p>
+    <button id="copy" type="button" hidden>Copy the reply</button>
+  </section>
+</main>
+<footer><a href="https://github.com/Ankesh2107/ai-email-assistant">Source code</a><span>Emails go to the AI service to be answered. Don’t paste anything confidential.</span></footer>
+<script type="module" src="app.js"></script>
 </body>
 </html>
